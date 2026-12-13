@@ -1079,6 +1079,7 @@ function goTo(id){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById('screen-'+id).classList.add('active');
   if(id==='home') renderHomeStats();
+  if(id==='home' && typeof stopHeartbeat==='function') stopHeartbeat();
   document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
   const map={home:0,deck:1,lobby:2};
   if(map[id]!==undefined) document.querySelectorAll('.nav-btn')[map[id]]?.classList.add('active');
@@ -1928,6 +1929,7 @@ function _renderStatsFromObj(s, h){
 function showFinalResult(){
   // Mark as a clean (non-disconnect) game end
   if(typeof MP!=='undefined' && MP.active) MP._cleanGameEnd=true;
+  if(typeof stopHeartbeat==='function') stopHeartbeat();
   // In multiplayer: P1 writes game_over so P2 also shows final result
   if(typeof MP!=='undefined' && MP.active && sbClient && MP.playerNum===1){
     sbClient.from('game_rooms').update({
@@ -2530,7 +2532,7 @@ function startBattlePoll(code){
         if(oppSeenField){
           const oppSeenMs = new Date(oppSeenField).getTime();
           const staleSecs = (Date.now() - oppSeenMs) / 1000;
-          if(staleSecs > 20){
+          if(staleSecs > 45){
             console.log('Opponent heartbeat stale:', staleSecs.toFixed(0)+'s — showing disconnect screen');
             showOppLeft();
             return;
@@ -2650,6 +2652,9 @@ function afterResolve(){
 
 function stopAllPolling(){
   if(MP._pollTimer){clearInterval(MP._pollTimer);MP._pollTimer=null;}
+}
+
+function stopHeartbeat(){
   if(MP._heartbeatTimer){clearInterval(MP._heartbeatTimer);MP._heartbeatTimer=null;}
 }
 
@@ -2668,6 +2673,7 @@ function startHeartbeat(){
 
 async function showOppLeft(){
   stopAllPolling();
+  stopHeartbeat();
   MP._gameOverShown = true;
   // Remove any existing overlay
   const ov = document.getElementById('round-overlay');
